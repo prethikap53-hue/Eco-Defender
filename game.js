@@ -60,11 +60,12 @@ function initAudio() {
 
 function playSound(type) {
   if (!soundEnabled || !audioCtx) return;
-  const now = audioCtx.currentTime;
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.connect(gain);
-  gain.connect(audioCtx.destination);
+  try {
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
 
   if (type === 'shoot') {
     osc.type = 'sine';
@@ -135,6 +136,7 @@ function playSound(type) {
     osc.start(now);
     osc.stop(now + 0.5);
   }
+  } catch (_) {}
 }
 
 // Game State
@@ -589,6 +591,7 @@ function startWave(w) {
 }
 
 function createParticles(x, y, color, count = 12) {
+  if (particles.length > 200) return;
   for (let i = 0; i < count; i++) {
     const angle = Math.random() * Math.PI * 2;
     const speed = 50 + Math.random() * 160;
