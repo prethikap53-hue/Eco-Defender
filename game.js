@@ -134,6 +134,7 @@ let enemies = [];
 let particles = [];
 let powerups = [];
 let sortItems = [];
+let draggedItem = null;
 let floatingTexts = [];
 let stars = [];
 let clouds = [];
@@ -635,6 +636,7 @@ function resetGame() {
   particles = [];
   powerups = [];
   sortItems = [];
+  draggedItem = null;
   floatingTexts = [];
   player = new Player();
   startWave(1);
@@ -693,8 +695,14 @@ function update(dt) {
 
   // Sort Items
   for (const item of sortItems) {
+    const isDragged = item === draggedItem;
     ctx.save();
     ctx.translate(item.x, item.y);
+    if (isDragged) {
+      ctx.scale(1.22, 1.22);
+      ctx.shadowBlur = 16;
+      ctx.shadowColor = '#fff';
+    }
     ctx.fillStyle = item.category === 'sustainable' ? 'rgba(16, 185, 129, 0.85)' : 'rgba(239, 68, 68, 0.85)';
     ctx.strokeStyle = '#fff';
     ctx.lineWidth = 2;
@@ -809,10 +817,16 @@ function update(dt) {
     }
   }
 
-  // Sort Items (nudge with player into Sustainable [left] or Harmful [right] zone)
+  // Sort Items (nudge with player OR drag-and-drop into Sustainable [left] or Harmful [right] zone)
   const zoneWidth = Math.min(210, width * 0.26);
   for (let i = sortItems.length - 1; i >= 0; i--) {
     const item = sortItems[i];
+    if (item === draggedItem) {
+      item.x = Math.max(item.radius, Math.min(width - item.radius, mouse.x));
+      item.y = Math.max(item.radius, Math.min(forestFloorY - 4, mouse.y));
+      continue;
+    }
+
     item.x += item.vx * dt;
     item.y += item.vy * dt;
     item.vx *= 0.94;
@@ -1064,8 +1078,14 @@ function draw() {
 
   // Sort Items
   for (const item of sortItems) {
+    const isDragged = item === draggedItem;
     ctx.save();
     ctx.translate(item.x, item.y);
+    if (isDragged) {
+      ctx.scale(1.22, 1.22);
+      ctx.shadowBlur = 16;
+      ctx.shadowColor = '#fff';
+    }
     ctx.fillStyle = item.category === 'sustainable' ? 'rgba(16, 185, 129, 0.85)' : 'rgba(239, 68, 68, 0.85)';
     ctx.strokeStyle = '#fff';
     ctx.lineWidth = 2;
@@ -1142,10 +1162,16 @@ function draw() {
     player.draw();
   }
 
-  // Sort Items (nudge with player into Sustainable [left] or Harmful [right] zone)
+  // Sort Items (nudge with player OR drag-and-drop into Sustainable [left] or Harmful [right] zone)
   const zoneWidth = Math.min(210, width * 0.26);
   for (let i = sortItems.length - 1; i >= 0; i--) {
     const item = sortItems[i];
+    if (item === draggedItem) {
+      item.x = Math.max(item.radius, Math.min(width - item.radius, mouse.x));
+      item.y = Math.max(item.radius, Math.min(forestFloorY - 4, mouse.y));
+      continue;
+    }
+
     item.x += item.vx * dt;
     item.y += item.vy * dt;
     item.vx *= 0.94;
@@ -1251,12 +1277,83 @@ canvas.addEventListener('mousemove', (e) => {
 
 canvas.addEventListener('mousedown', (e) => {
   initAudio();
-  if (e.button === 0) mouse.down = true;
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  mouse.x = mx;
+  mouse.y = my;
+
+  if (e.button === 0 && gameState === 'playing') {
+    // Check if clicking a sort item to drag it
+    for (let i = sortItems.length - 1; i >= 0; i--) {
+      const item = sortItems[i];
+      if (Math.hypot(mx - item.x, my - item.y) <= item.radius + 10) {
+        draggedItem = item;
+        return;
+      }
+    }
+    mouse.down = true;
+  }
   if (e.button === 2) triggerPurifyWave();
 });
 
 window.addEventListener('mouseup', (e) => {
-  if (e.button === 0) mouse.down = false;
+  if (e.button === 0) {
+    mouse.down = false;
+    if (draggedItem) {
+      const forestFloorY = height - 42;
+      const zoneWidth = Math.min(210, width * 0.26);
+      const inZoneBand = draggedItem.y >= forestFloorY - 60;
+      const inLeftZone = draggedItem.x <= zoneWidth;
+      const inRightZone = draggedItem.x >= width - zoneWidth;
+
+      if (inZoneBand && (inLeftZone || inRightZone)) {
+        draggedItem.y = forestFloorY - draggedItem.radius;
+      }
+      draggedItem = null;
+    }
+  }
+});
+
+// Touch Drag-and-Drop support
+canvas.addEventListener('touchstart', (e) => {
+  initAudio();
+  const touch = e.touches[0];
+  if (!touch) return;
+  const rect = canvas.getBoundingClientRect();
+  const tx = touch.clientX - rect.left;
+  const ty = touch.clientY - rect.top;
+  mouse.x = tx;
+  mouse.y = ty;
+
+  for (let i = sortItems.length - 1; i >= 0; i--) {
+    const item = sortItems[i];
+    if (Math.hypot(tx - item.x, ty - item.y) <= item.radius + 16) {
+      draggedItem = item;
+      e.preventDefault();
+      return;
+    }
+  }
+}, { passive: false });
+
+canvas.addEventListener('touchmove', (e) => {
+  const touch = e.touches[0];
+  if (!touch) return;
+  const rect = canvas.getBoundingClientRect();
+  mouse.x = touch.clientX - rect.left;
+  mouse.y = touch.clientY - rect.top;
+  if (draggedItem) e.preventDefault();
+}, { passive: false });
+
+canvas.addEventListener('touchend', () => {
+  if (draggedItem) {
+    const forestFloorY = height - 42;
+    const zoneWidth = Math.min(210, width * 0.26);
+    if (draggedItem.y >= forestFloorY - 60 && (draggedItem.x <= zoneWidth || draggedItem.x >= width - zoneWidth)) {
+      draggedItem.y = forestFloorY - draggedItem.radius;
+    }
+    draggedItem = null;
+  }
 });
 
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
