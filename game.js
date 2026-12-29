@@ -1404,8 +1404,12 @@ function loop(timestamp) {
   const dt = Math.min(0.05, (timestamp - lastTime) / 1000 || 0);
   lastTime = timestamp;
 
-  update(dt);
-  draw();
+  try {
+    update(dt);
+    draw();
+  } catch (err) {
+    console.error('Game loop error:', err);
+  }
   requestAnimationFrame(loop);
 }
 
