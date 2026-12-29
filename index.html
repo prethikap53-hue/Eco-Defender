@@ -25,9 +25,22 @@
           <span class="hud-label">WAVE</span>
           <span class="hud-value" id="waveVal">1</span>
         </div>
+        <div class="hud-card">
+          <span class="hud-label">TIME</span>
+          <span class="hud-value" id="timerVal">00:00</span>
+        </div>
       </div>
 
       <div class="hud-group health-group">
+        <div class="hud-card wave-progress-card">
+          <div class="health-header">
+            <span class="hud-label">WAVE PROGRESS</span>
+            <span class="hud-value-sm" id="waveProgressText">0%</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill wave-fill" id="waveProgressBar"></div>
+          </div>
+        </div>
         <div class="hud-card health-card">
           <div class="health-header">
             <span class="hud-label">FOREST HEALTH</span>

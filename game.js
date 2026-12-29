@@ -6,6 +6,9 @@ const ctx = canvas.getContext('2d');
 const scoreVal = document.getElementById('scoreVal');
 const highScoreVal = document.getElementById('highScoreVal');
 const waveVal = document.getElementById('waveVal');
+const timerVal = document.getElementById('timerVal');
+const waveProgressBar = document.getElementById('waveProgressBar');
+const waveProgressText = document.getElementById('waveProgressText');
 const healthBar = document.getElementById('healthBar');
 const healthText = document.getElementById('healthText');
 const energyBar = document.getElementById('energyBar');
@@ -122,8 +125,10 @@ let shieldTimer = 0;
 let rapidFireTimer = 0;
 let screenShake = 0;
 let scrollOffset = 0;
+let elapsedTime = 0;
 
 // Wave Management
+let totalWaveEnemies = 0;
 let enemiesToSpawn = 0;
 let spawnTimer = 0;
 let waveBannerTimer = 0;
@@ -506,7 +511,8 @@ function showActionCards() {
 
 function startWave(w) {
   wave = w;
-  enemiesToSpawn = 7 + w * 3;
+  totalWaveEnemies = 7 + w * 3;
+  enemiesToSpawn = totalWaveEnemies;
   spawnTimer = 0.6;
   waveBannerTimer = 2.2;
   waveVal.textContent = wave;
@@ -622,6 +628,18 @@ function updateHUD() {
   energyBar.style.width = `${enPct}%`;
   energyText.textContent = enPct >= 100 ? 'READY!' : `${enPct}%`;
 
+  const mins = String(Math.floor(elapsedTime / 60)).padStart(2, '0');
+  const secs = String(Math.floor(elapsedTime % 60)).padStart(2, '0');
+  if (timerVal) timerVal.textContent = `${mins}:${secs}`;
+
+  if (totalWaveEnemies > 0) {
+    const remaining = enemiesToSpawn + enemies.length;
+    const cleared = Math.max(0, totalWaveEnemies - remaining);
+    const wavePct = Math.min(100, Math.round((cleared / totalWaveEnemies) * 100));
+    if (waveProgressBar) waveProgressBar.style.width = `${wavePct}%`;
+    if (waveProgressText) waveProgressText.textContent = `${wavePct}%`;
+  }
+
   if (rapidFireTimer > 0) {
     powerupBanner.classList.remove('hidden');
     powerupText.textContent = `☀️ SOLAR BOOST (${Math.ceil(rapidFireTimer)}s)`;
@@ -643,6 +661,7 @@ function resetGame() {
   shieldTimer = 0;
   rapidFireTimer = 0;
   screenShake = 0;
+  elapsedTime = 0;
   bullets = [];
   enemies = [];
   particles = [];
@@ -689,6 +708,7 @@ function update(dt) {
   if (gameState !== 'playing') return;
 
   if (screenShake > 0) screenShake = Math.max(0, screenShake - dt);
+  elapsedTime += dt;
   scrollOffset += 28 * dt;
   if (rapidFireTimer > 0) rapidFireTimer = Math.max(0, rapidFireTimer - dt);
   if (shieldTimer > 0) shieldTimer = Math.max(0, shieldTimer - dt);
