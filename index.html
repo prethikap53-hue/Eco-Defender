@@ -62,25 +62,39 @@
 
     <!-- Start Screen -->
     <div class="overlay" id="startScreen">
-      <div class="modal">
-        <div class="badge">2D ARCADE DEFENSE</div>
-        <h1>🌿 Eco Defender</h1>
+      <div class="start-bg-glow"></div>
+      <div class="modal start-modal">
+        <div class="start-top-row">
+          <div class="badge">2D ARCADE DEFENSE</div>
+          <div class="start-highscore">🏆 BEST: <span id="startHighScoreVal">0</span></div>
+        </div>
+
+        <div class="hero-emblem" aria-hidden="true">🌿</div>
+        <h1 class="hero-title">Eco Defender</h1>
         <p class="subtitle">
           Pollution threats are descending on the Living Forest. Pilot your Solar Guardian to purify the skies and protect the ecosystem!
         </p>
 
+        <div class="legend-strip">
+          <div class="legend-chip"><span class="dot smog"></span>Smog Cloud</div>
+          <div class="legend-chip"><span class="dot plastic"></span>Plastic Drone</div>
+          <div class="legend-chip"><span class="dot toxic"></span>Toxic Barrel</div>
+          <div class="legend-chip">☀️ Solar Boost</div>
+          <div class="legend-chip">🛡️ Shield</div>
+        </div>
+
         <div class="controls-grid">
           <div class="control-item">
-            <kbd>W A S D</kbd> or <kbd>Arrows</kbd>
+            <kbd>W A S D</kbd> / <kbd>Arrows</kbd>
             <span>Move Guardian</span>
           </div>
           <div class="control-item">
             <kbd>Mouse</kbd> + <kbd>Click</kbd> / <kbd>Space</kbd>
-            <span>Aim &amp; Shoot Solar Bolts</span>
+            <span>Aim &amp; Shoot</span>
           </div>
           <div class="control-item">
-            <kbd>E</kbd> or <kbd>Right-Click</kbd>
-            <span>Unleash Purify Wave</span>
+            <kbd>E</kbd> / <kbd>Right-Click</kbd>
+            <span>Purify Wave</span>
           </div>
           <div class="control-item">
             <kbd>P</kbd>
@@ -88,7 +102,10 @@
           </div>
         </div>
 
-        <button class="primary-btn" id="startBtn">Start Defending</button>
+        <button class="primary-btn start-cta" id="startBtn">
+          <span>Start Defending</span>
+          <span class="cta-arrow">→</span>
+        </button>
       </div>
     </div>
 

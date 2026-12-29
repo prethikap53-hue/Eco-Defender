@@ -834,4 +834,6 @@ soundBtn.addEventListener('click', () => {
 // Initialize
 resize();
 highScoreVal.textContent = highScore;
+const startHighScoreVal = document.getElementById('startHighScoreVal');
+if (startHighScoreVal) startHighScoreVal.textContent = highScore;
 requestAnimationFrame(loop);

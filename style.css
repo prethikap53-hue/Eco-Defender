@@ -214,6 +214,131 @@ body {
   max-width: 380px;
 }
 
+/* Enhanced Start Screen */
+.start-bg-glow {
+  position: absolute;
+  width: 520px;
+  height: 520px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.22) 0%, rgba(56, 189, 248, 0.08) 45%, transparent 70%);
+  filter: blur(30px);
+  pointer-events: none;
+  animation: floatGlow 6s ease-in-out infinite;
+}
+
+@keyframes floatGlow {
+  0%, 100% { transform: scale(1) translateY(0); }
+  50% { transform: scale(1.08) translateY(-10px); }
+}
+
+.start-modal {
+  position: relative;
+  max-width: 560px;
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), 0 0 40px rgba(16, 185, 129, 0.14);
+}
+
+.start-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.start-top-row .badge {
+  margin-bottom: 0;
+}
+
+.start-highscore {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #fde047;
+  background: rgba(250, 204, 21, 0.12);
+  border: 1px solid rgba(250, 204, 21, 0.3);
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.hero-emblem {
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 10px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.28), rgba(56, 189, 248, 0.2));
+  border: 1px solid rgba(110, 231, 183, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.2rem;
+  box-shadow: 0 10px 25px rgba(16, 185, 129, 0.25);
+  animation: emblemBob 3s ease-in-out infinite;
+}
+
+@keyframes emblemBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+.hero-title {
+  font-size: 2.6rem;
+  background: linear-gradient(135deg, #ecfdf5 0%, #6ee7b7 55%, #38bdf8 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 8px;
+}
+
+.legend-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #d1fae5;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 5px 10px;
+  border-radius: 999px;
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.dot.smog { background: #94a3b8; }
+.dot.plastic { background: #ec4899; }
+.dot.toxic { background: #84cc16; }
+
+.start-cta {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px 28px;
+  font-size: 1.08rem;
+  letter-spacing: 0.02em;
+}
+
+.cta-arrow {
+  transition: transform 0.2s ease;
+}
+
+.start-cta:hover .cta-arrow {
+  transform: translateX(4px);
+}
+
 .badge {
   display: inline-block;
   font-size: 0.72rem;
