@@ -505,7 +505,7 @@ const HARMFUL_ACTIONS = [
 ];
 
 function showLevel1Complete() {
-  gameState = 'paused';
+  gameState = 'level1complete';
   playSound('powerup');
   if (lvl1Score) lvl1Score.textContent = score;
   if (lvl1Time && timerVal) lvl1Time.textContent = timerVal.textContent;
@@ -721,6 +721,10 @@ function updateHUD() {
 }
 
 function resetGame() {
+  if (cardTimerInterval) {
+    clearInterval(cardTimerInterval);
+    cardTimerInterval = null;
+  }
   score = 0;
   purifiedCount = 0;
   correctAnswers = 0;
@@ -749,6 +753,8 @@ function startGame() {
   gameState = 'playing';
   startScreen.classList.add('hidden');
   pauseScreen.classList.add('hidden');
+  if (level1CompleteScreen) level1CompleteScreen.classList.add('hidden');
+  if (actionCardScreen) actionCardScreen.classList.add('hidden');
   if (winScreen) winScreen.classList.add('hidden');
   gameOverScreen.classList.add('hidden');
 }
