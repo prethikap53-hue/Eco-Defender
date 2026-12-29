@@ -807,7 +807,7 @@ function update(dt) {
     spawnTimer -= dt;
     if (spawnTimer <= 0) {
       spawnEnemy();
-      enemiesToSpawn--;
+      enemiesToSpawn = Math.max(0, enemiesToSpawn - 1);
       spawnTimer = wave === 1 ? 1.65 : wave === 2 ? 0.95 : Math.max(0.35, 1.15 - wave * 0.06);
     }
   } else if (enemies.length === 0) {
@@ -858,6 +858,10 @@ function update(dt) {
   const forestFloorY = height - 42;
   for (let i = enemies.length - 1; i >= 0; i--) {
     const e = enemies[i];
+    if (!e || Number.isNaN(e.x) || Number.isNaN(e.y) || e.y > height + 100) {
+      enemies.splice(i, 1);
+      continue;
+    }
     e.y += e.speed * dt;
     if (e.type === 'plastic') {
       e.wobble += dt * 4;
