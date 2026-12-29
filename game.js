@@ -1407,6 +1407,11 @@ window.addEventListener('resize', resize);
 
 window.addEventListener('keydown', (e) => {
   keys[e.code] = true;
+  if (gameState === 'start' && (e.code === 'Enter' || e.code === 'Space')) {
+    e.preventDefault();
+    startGame();
+    return;
+  }
   if (e.code === 'KeyP') togglePause();
   if (e.code === 'KeyE') triggerPurifyWave();
 });
