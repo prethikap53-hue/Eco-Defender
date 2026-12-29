@@ -190,6 +190,8 @@ class Player {
     this.speed = 360;
     this.shootCooldown = 0;
     this.angle = -Math.PI / 2;
+    this.animTime = 0;
+    this.recoil = 0;
   }
 
   update(dt) {
@@ -208,6 +210,8 @@ class Player {
 
     this.x += dx * this.speed * dt;
     this.y += dy * this.speed * dt;
+    this.animTime += dt;
+    if (this.recoil > 0) this.recoil = Math.max(0, this.recoil - dt * 18);
 
     // Keep within playable bounds above the forest floor
     this.x = Math.max(this.radius + 10, Math.min(width - this.radius - 10, this.x));
@@ -233,8 +237,8 @@ class Player {
     const vy = Math.sin(this.angle) * speed;
 
     bullets.push({
-      x: this.x + Math.cos(this.angle) * 22,
-      y: this.y + Math.sin(this.angle) * 22,
+      x: this.x + Math.cos(this.angle) * 24,
+      y: this.y + Math.sin(this.angle) * 24,
       vx,
       vy,
       radius: rapidFireTimer > 0 ? 6 : 5,
@@ -242,33 +246,78 @@ class Player {
       color: rapidFireTimer > 0 ? '#fde047' : '#34d399'
     });
 
+    this.recoil = 5;
     playSound('shoot');
   }
 
   draw() {
+    const bob = Math.sin(this.animTime * 5) * 3;
+    const wingFlap = Math.sin(this.animTime * 14) * 0.28;
+    const glowColor = rapidFireTimer > 0 ? '#fde047' : '#34d399';
+
     ctx.save();
-    ctx.translate(this.x, this.y);
-    ctx.rotate(this.angle + Math.PI / 2);
+    ctx.translate(this.x, this.y + bob);
 
-    // Glow
-    ctx.shadowBlur = 16;
-    ctx.shadowColor = rapidFireTimer > 0 ? '#fde047' : '#34d399';
-
-    // Solar Guardian Ship Body
-    ctx.fillStyle = '#10b981';
+    // Hovering Eco-Aura under feet
+    ctx.fillStyle = rapidFireTimer > 0 ? 'rgba(250, 204, 21, 0.28)' : 'rgba(52, 211, 153, 0.25)';
     ctx.beginPath();
-    ctx.moveTo(0, -22);
-    ctx.lineTo(18, 16);
-    ctx.lineTo(0, 9);
-    ctx.lineTo(-18, 16);
+    ctx.ellipse(0, 20, 14 + Math.sin(this.animTime * 8) * 2, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Animated Leaf Wings
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(side * 12, 2);
+      ctx.rotate(side * (0.4 + wingFlap));
+      ctx.fillStyle = '#10b981';
+      ctx.beginPath();
+      ctx.ellipse(side * 8, 0, 11, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Guardian Body / Leaf Cloak
+    ctx.shadowBlur = 14;
+    ctx.shadowColor = glowColor;
+    ctx.fillStyle = '#059669';
+    ctx.beginPath();
+    ctx.moveTo(0, -10);
+    ctx.lineTo(14, 15);
+    ctx.quadraticCurveTo(0, 19, -14, 15);
     ctx.closePath();
     ctx.fill();
 
-    // Solar Core
-    ctx.fillStyle = rapidFireTimer > 0 ? '#fef08a' : '#a7f3d0';
+    // Head & Solar Visor
+    ctx.fillStyle = '#ecfdf5';
     ctx.beginPath();
-    ctx.arc(0, 0, 6, 0, Math.PI * 2);
+    ctx.arc(0, -10, 11, 0, Math.PI * 2);
     ctx.fill();
+
+    // Leaf Sprout on Helmet
+    ctx.fillStyle = '#34d399';
+    ctx.beginPath();
+    ctx.ellipse(3, -23, 6, 3, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Glowing Visor
+    ctx.fillStyle = '#0284c7';
+    ctx.beginPath();
+    ctx.roundRect(-7, -13, 14, 6, 3);
+    ctx.fill();
+
+    // Aimed Solar Blaster with Recoil
+    ctx.save();
+    ctx.rotate(this.angle);
+    ctx.translate(-this.recoil, 0);
+    ctx.fillStyle = '#a7f3d0';
+    ctx.beginPath();
+    ctx.roundRect(6, -3.5, 18, 7, 3);
+    ctx.fill();
+    ctx.fillStyle = glowColor;
+    ctx.beginPath();
+    ctx.arc(23, 0, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
 
     ctx.restore();
   }
