@@ -18,6 +18,11 @@ const powerupText = document.getElementById('powerupText');
 
 const startScreen = document.getElementById('startScreen');
 const pauseScreen = document.getElementById('pauseScreen');
+const level1CompleteScreen = document.getElementById('level1CompleteScreen');
+const lvl1Score = document.getElementById('lvl1Score');
+const lvl1Time = document.getElementById('lvl1Time');
+const lvl1Health = document.getElementById('lvl1Health');
+const continueLvl2Btn = document.getElementById('continueLvl2Btn');
 const actionCardScreen = document.getElementById('actionCardScreen');
 const actionCardsGrid = document.getElementById('actionCardsGrid');
 const gameOverScreen = document.getElementById('gameOverScreen');
@@ -474,6 +479,15 @@ const HARMFUL_ACTIONS = [
   }
 ];
 
+function showLevel1Complete() {
+  gameState = 'paused';
+  playSound('powerup');
+  if (lvl1Score) lvl1Score.textContent = score;
+  if (lvl1Time && timerVal) lvl1Time.textContent = timerVal.textContent;
+  if (lvl1Health) lvl1Health.textContent = `${Math.round(forestHealth)}%`;
+  level1CompleteScreen.classList.remove('hidden');
+}
+
 function showActionCards() {
   gameState = 'choosing';
   actionCardsGrid.innerHTML = '';
@@ -726,7 +740,11 @@ function update(dt) {
       spawnTimer = wave === 1 ? 1.65 : Math.max(0.35, 1.15 - wave * 0.06);
     }
   } else if (enemies.length === 0) {
-    showActionCards();
+    if (wave === 1) {
+      showLevel1Complete();
+    } else {
+      showActionCards();
+    }
   }
 
   // Sort Items
@@ -1414,6 +1432,12 @@ resumeBtn.addEventListener('click', togglePause);
 restartFromPauseBtn.addEventListener('click', startGame);
 restartBtn.addEventListener('click', startGame);
 pauseBtn.addEventListener('click', togglePause);
+if (continueLvl2Btn) {
+  continueLvl2Btn.addEventListener('click', () => {
+    level1CompleteScreen.classList.add('hidden');
+    showActionCards();
+  });
+}
 
 soundBtn.addEventListener('click', () => {
   soundEnabled = !soundEnabled;
