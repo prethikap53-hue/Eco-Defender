@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Eco Defender — Protect the Living Forest</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-wrapper">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Top HUD -->
+    <header class="hud" id="hud">
+      <div class="hud-group">
+        <div class="hud-card">
+          <span class="hud-label">SCORE</span>
+          <span class="hud-value" id="scoreVal">0</span>
+        </div>
+        <div class="hud-card">
+          <span class="hud-label">HIGH SCORE</span>
+          <span class="hud-value" id="highScoreVal">0</span>
+        </div>
+        <div class="hud-card">
+          <span class="hud-label">WAVE</span>
+          <span class="hud-value" id="waveVal">1</span>
+        </div>
+      </div>
+
+      <div class="hud-group health-group">
+        <div class="hud-card health-card">
+          <div class="health-header">
+            <span class="hud-label">FOREST HEALTH</span>
+            <span class="hud-value-sm" id="healthText">100%</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill health-fill" id="healthBar"></div>
+          </div>
+        </div>
+
+        <div class="hud-card energy-card">
+          <div class="health-header">
+            <span class="hud-label">PURIFY WAVE [E]</span>
+            <span class="hud-value-sm" id="energyText">0%</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill energy-fill" id="energyBar"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group controls-group">
+        <button class="icon-btn" id="soundBtn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        <button class="icon-btn" id="pauseBtn" title="Pause Game (P)" aria-label="Pause Game">⏸️</button>
+      </div>
+    </header>
+
+    <!-- Active Power-up Banner -->
+    <div class="powerup-banner hidden" id="powerupBanner">
+      <span id="powerupText">SOLAR BOOST ACTIVE!</span>
+    </div>
+
+    <!-- Start Screen -->
+    <div class="overlay" id="startScreen">
+      <div class="modal">
+        <div class="badge">2D ARCADE DEFENSE</div>
+        <h1>🌿 Eco Defender</h1>
+        <p class="subtitle">
+          Pollution threats are descending on the Living Forest. Pilot your Solar Guardian to purify the skies and protect the ecosystem!
+        </p>
+
+        <div class="controls-grid">
+          <div class="control-item">
+            <kbd>W A S D</kbd> or <kbd>Arrows</kbd>
+            <span>Move Guardian</span>
+          </div>
+          <div class="control-item">
+            <kbd>Mouse</kbd> + <kbd>Click</kbd> / <kbd>Space</kbd>
+            <span>Aim &amp; Shoot Solar Bolts</span>
+          </div>
+          <div class="control-item">
+            <kbd>E</kbd> or <kbd>Right-Click</kbd>
+            <span>Unleash Purify Wave</span>
+          </div>
+          <div class="control-item">
+            <kbd>P</kbd>
+            <span>Pause / Resume</span>
+          </div>
+        </div>
+
+        <button class="primary-btn" id="startBtn">Start Defending</button>
+      </div>
+    </div>
+
+    <!-- Pause Screen -->
+    <div class="overlay hidden" id="pauseScreen">
+      <div class="modal compact">
+        <h2>Game Paused</h2>
+        <p class="subtitle">Take a breath of fresh air.</p>
+        <div class="btn-row">
+          <button class="primary-btn" id="resumeBtn">Resume</button>
+          <button class="secondary-btn" id="restartFromPauseBtn">Restart</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div class="overlay hidden" id="gameOverScreen">
+      <div class="modal">
+        <div class="badge danger">FOREST OVERWHELMED</div>
+        <h2>Game Over</h2>
+        <p class="subtitle" id="gameOverMsg">The pollution was too strong this time, but the seeds of hope remain.</p>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">Final Score</span>
+            <span class="stat-value" id="finalScore">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Wave Reached</span>
+            <span class="stat-value" id="finalWave">1</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Threats Purified</span>
+            <span class="stat-value" id="finalPurified">0</span>
+          </div>
+        </div>
+
+        <button class="primary-btn" id="restartBtn">Defend Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

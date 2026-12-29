@@ -1,0 +1,837 @@
+// Eco Defender - 2D Arcade Defense Game
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// UI Elements
+const scoreVal = document.getElementById('scoreVal');
+const highScoreVal = document.getElementById('highScoreVal');
+const waveVal = document.getElementById('waveVal');
+const healthBar = document.getElementById('healthBar');
+const healthText = document.getElementById('healthText');
+const energyBar = document.getElementById('energyBar');
+const energyText = document.getElementById('energyText');
+const powerupBanner = document.getElementById('powerupBanner');
+const powerupText = document.getElementById('powerupText');
+
+const startScreen = document.getElementById('startScreen');
+const pauseScreen = document.getElementById('pauseScreen');
+const gameOverScreen = document.getElementById('gameOverScreen');
+const finalScore = document.getElementById('finalScore');
+const finalWave = document.getElementById('finalWave');
+const finalPurified = document.getElementById('finalPurified');
+
+const startBtn = document.getElementById('startBtn');
+const resumeBtn = document.getElementById('resumeBtn');
+const restartFromPauseBtn = document.getElementById('restartFromPauseBtn');
+const restartBtn = document.getElementById('restartBtn');
+const soundBtn = document.getElementById('soundBtn');
+const pauseBtn = document.getElementById('pauseBtn');
+
+// Audio Context (Procedural Web Audio API)
+let audioCtx = null;
+let soundEnabled = true;
+
+function initAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+}
+
+function playSound(type) {
+  if (!soundEnabled || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  if (type === 'shoot') {
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.exponentialRampToValueAtTime(880, now + 0.08);
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    osc.start(now);
+    osc.stop(now + 0.09);
+  } else if (type === 'hit') {
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(220, now);
+    osc.frequency.exponentialRampToValueAtTime(110, now + 0.07);
+    gain.gain.setValueAtTime(0.1, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+    osc.start(now);
+    osc.stop(now + 0.08);
+  } else if (type === 'purify') {
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(440, now);
+    osc.frequency.exponentialRampToValueAtTime(880, now + 0.14);
+    gain.gain.setValueAtTime(0.1, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+    osc.start(now);
+    osc.stop(now + 0.15);
+  } else if (type === 'powerup') {
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(523.25, now);
+    osc.frequency.setValueAtTime(659.25, now + 0.07);
+    osc.frequency.setValueAtTime(783.99, now + 0.14);
+    gain.gain.setValueAtTime(0.12, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+    osc.start(now);
+    osc.stop(now + 0.28);
+  } else if (type === 'wave') {
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(260, now);
+    osc.frequency.exponentialRampToValueAtTime(620, now + 0.45);
+    gain.gain.setValueAtTime(0.12, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+    osc.start(now);
+    osc.stop(now + 0.5);
+  } else if (type === 'damage') {
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(150, now);
+    osc.frequency.exponentialRampToValueAtTime(60, now + 0.22);
+    gain.gain.setValueAtTime(0.15, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+    osc.start(now);
+    osc.stop(now + 0.24);
+  }
+}
+
+// Game State
+let width = 0;
+let height = 0;
+let gameState = 'start'; // 'start', 'playing', 'paused', 'gameover'
+let lastTime = 0;
+
+let score = 0;
+let highScore = Number(localStorage.getItem('ecoDefenderHighScore')) || 0;
+let wave = 1;
+let purifiedCount = 0;
+let forestHealth = 100;
+let purifyEnergy = 0; // 0 to 100
+let shieldTimer = 0;
+let rapidFireTimer = 0;
+let screenShake = 0;
+
+// Wave Management
+let enemiesToSpawn = 0;
+let spawnTimer = 0;
+let waveBannerTimer = 0;
+
+// Input State
+const keys = {};
+const mouse = { x: 0, y: 0, down: false };
+
+// Entities
+let player;
+let bullets = [];
+let enemies = [];
+let particles = [];
+let powerups = [];
+let floatingTexts = [];
+let stars = [];
+
+function resize() {
+  width = canvas.width = window.innerWidth;
+  height = canvas.height = window.innerHeight;
+  if (player) {
+    player.x = Math.max(player.radius, Math.min(width - player.radius, player.x));
+    player.y = Math.max(80, Math.min(height - 55, player.y));
+  }
+  initStars();
+}
+
+function initStars() {
+  stars = [];
+  for (let i = 0; i < 65; i++) {
+    stars.push({
+      x: Math.random() * width,
+      y: Math.random() * (height * 0.72),
+      r: Math.random() * 1.8 + 0.5,
+      alpha: Math.random() * 0.6 + 0.2,
+      twinkle: Math.random() * 2 + 1
+    });
+  }
+}
+
+class Player {
+  constructor() {
+    this.x = width / 2;
+    this.y = height - 90;
+    this.radius = 20;
+    this.speed = 360;
+    this.shootCooldown = 0;
+    this.angle = -Math.PI / 2;
+  }
+
+  update(dt) {
+    let dx = 0;
+    let dy = 0;
+    if (keys['KeyA'] || keys['ArrowLeft']) dx -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) dx += 1;
+    if (keys['KeyW'] || keys['ArrowUp']) dy -= 1;
+    if (keys['KeyS'] || keys['ArrowDown']) dy += 1;
+
+    if (dx !== 0 && dy !== 0) {
+      const inv = 1 / Math.SQRT2;
+      dx *= inv;
+      dy *= inv;
+    }
+
+    this.x += dx * this.speed * dt;
+    this.y += dy * this.speed * dt;
+
+    // Keep within playable bounds above the forest floor
+    this.x = Math.max(this.radius + 10, Math.min(width - this.radius - 10, this.x));
+    this.y = Math.max(90, Math.min(height - 60, this.y));
+
+    // Aim toward mouse
+    this.angle = Math.atan2(mouse.y - this.y, mouse.x - this.x);
+
+    // Shooting
+    if (this.shootCooldown > 0) {
+      this.shootCooldown -= dt;
+    }
+    if ((mouse.down || keys['Space']) && this.shootCooldown <= 0) {
+      this.shoot();
+    }
+  }
+
+  shoot() {
+    const fireRate = rapidFireTimer > 0 ? 0.09 : 0.18;
+    this.shootCooldown = fireRate;
+    const speed = 680;
+    const vx = Math.cos(this.angle) * speed;
+    const vy = Math.sin(this.angle) * speed;
+
+    bullets.push({
+      x: this.x + Math.cos(this.angle) * 22,
+      y: this.y + Math.sin(this.angle) * 22,
+      vx,
+      vy,
+      radius: rapidFireTimer > 0 ? 6 : 5,
+      damage: rapidFireTimer > 0 ? 2 : 1,
+      color: rapidFireTimer > 0 ? '#fde047' : '#34d399'
+    });
+
+    playSound('shoot');
+  }
+
+  draw() {
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.rotate(this.angle + Math.PI / 2);
+
+    // Glow
+    ctx.shadowBlur = 16;
+    ctx.shadowColor = rapidFireTimer > 0 ? '#fde047' : '#34d399';
+
+    // Solar Guardian Ship Body
+    ctx.fillStyle = '#10b981';
+    ctx.beginPath();
+    ctx.moveTo(0, -22);
+    ctx.lineTo(18, 16);
+    ctx.lineTo(0, 9);
+    ctx.lineTo(-18, 16);
+    ctx.closePath();
+    ctx.fill();
+
+    // Solar Core
+    ctx.fillStyle = rapidFireTimer > 0 ? '#fef08a' : '#a7f3d0';
+    ctx.beginPath();
+    ctx.arc(0, 0, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+}
+
+function spawnEnemy() {
+  const roll = Math.random();
+  let type = 'smog';
+  if (wave >= 2 && roll > 0.65) type = 'plastic';
+  if (wave >= 3 && roll > 0.85) type = 'toxic';
+
+  const margin = 40;
+  const x = margin + Math.random() * (width - margin * 2);
+  const speedScale = 1 + (wave - 1) * 0.1;
+
+  if (type === 'smog') {
+    enemies.push({
+      type,
+      x,
+      y: -30,
+      radius: 22,
+      hp: 2 + Math.floor(wave / 3),
+      maxHp: 2 + Math.floor(wave / 3),
+      speed: (65 + Math.random() * 25) * speedScale,
+      damage: 10,
+      score: 15,
+      wobble: Math.random() * Math.PI * 2,
+      color: '#94a3b8'
+    });
+  } else if (type === 'plastic') {
+    enemies.push({
+      type,
+      x,
+      y: -25,
+      radius: 16,
+      hp: 1 + Math.floor(wave / 4),
+      maxHp: 1 + Math.floor(wave / 4),
+      speed: (115 + Math.random() * 35) * speedScale,
+      damage: 8,
+      score: 20,
+      wobble: Math.random() * Math.PI * 2,
+      color: '#f472b6'
+    });
+  } else {
+    enemies.push({
+      type,
+      x,
+      y: -35,
+      radius: 28,
+      hp: 5 + Math.floor(wave / 2),
+      maxHp: 5 + Math.floor(wave / 2),
+      speed: (45 + Math.random() * 15) * speedScale,
+      damage: 18,
+      score: 35,
+      wobble: 0,
+      color: '#a3e635'
+    });
+  }
+}
+
+function startWave(w) {
+  wave = w;
+  enemiesToSpawn = 7 + w * 3;
+  spawnTimer = 0.6;
+  waveBannerTimer = 2.2;
+  waveVal.textContent = wave;
+  playSound('wave');
+}
+
+function createParticles(x, y, color, count = 12) {
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 50 + Math.random() * 160;
+    particles.push({
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      radius: Math.random() * 3.5 + 1.5,
+      color,
+      life: 0.45 + Math.random() * 0.35,
+      maxLife: 0.8
+    });
+  }
+}
+
+function addFloatingText(x, y, text, color = '#fff') {
+  floatingTexts.push({
+    x,
+    y,
+    text,
+    color,
+    life: 0.9
+  });
+}
+
+function triggerPurifyWave() {
+  if (purifyEnergy < 100 || gameState !== 'playing') return;
+  purifyEnergy = 0;
+  screenShake = 0.35;
+  playSound('wave');
+
+  // Visual shockwave particle burst
+  createParticles(player.x, player.y, '#38bdf8', 40);
+
+  // Damage/purify all enemies
+  for (let i = enemies.length - 1; i >= 0; i--) {
+    const e = enemies[i];
+    e.hp -= 5;
+    createParticles(e.x, e.y, '#38bdf8', 10);
+    if (e.hp <= 0) {
+      score += e.score;
+      purifiedCount++;
+      addFloatingText(e.x, e.y, `+${e.score}`, '#38bdf8');
+      enemies.splice(i, 1);
+    }
+  }
+
+  // Heal forest slightly
+  forestHealth = Math.min(100, forestHealth + 12);
+  addFloatingText(player.x, player.y - 30, 'PURIFY WAVE! +12% HEALTH', '#38bdf8');
+  updateHUD();
+}
+
+function maybeDropPowerup(x, y) {
+  if (Math.random() > 0.18) return;
+  const types = ['solar', 'water', 'shield'];
+  const type = types[Math.floor(Math.random() * types.length)];
+  powerups.push({
+    x,
+    y,
+    type,
+    radius: 14,
+    vy: 85
+  });
+}
+
+function updateHUD() {
+  scoreVal.textContent = score;
+  if (score > highScore) {
+    highScore = score;
+    localStorage.setItem('ecoDefenderHighScore', highScore);
+  }
+  highScoreVal.textContent = highScore;
+
+  const hpPct = Math.max(0, Math.round(forestHealth));
+  healthBar.style.width = `${hpPct}%`;
+  healthText.textContent = `${hpPct}%`;
+  if (hpPct > 55) {
+    healthBar.style.background = 'linear-gradient(90deg, #10b981, #34d399)';
+  } else if (hpPct > 25) {
+    healthBar.style.background = 'linear-gradient(90deg, #f59e0b, #fbbf24)';
+  } else {
+    healthBar.style.background = 'linear-gradient(90deg, #ef4444, #f87171)';
+  }
+
+  const enPct = Math.min(100, Math.round(purifyEnergy));
+  energyBar.style.width = `${enPct}%`;
+  energyText.textContent = enPct >= 100 ? 'READY!' : `${enPct}%`;
+
+  if (rapidFireTimer > 0) {
+    powerupBanner.classList.remove('hidden');
+    powerupText.textContent = `☀️ SOLAR BOOST (${Math.ceil(rapidFireTimer)}s)`;
+  } else if (shieldTimer > 0) {
+    powerupBanner.classList.remove('hidden');
+    powerupText.textContent = `🛡️ FOREST SHIELD (${Math.ceil(shieldTimer)}s)`;
+  } else {
+    powerupBanner.classList.add('hidden');
+  }
+}
+
+function resetGame() {
+  score = 0;
+  purifiedCount = 0;
+  forestHealth = 100;
+  purifyEnergy = 0;
+  shieldTimer = 0;
+  rapidFireTimer = 0;
+  screenShake = 0;
+  bullets = [];
+  enemies = [];
+  particles = [];
+  powerups = [];
+  floatingTexts = [];
+  player = new Player();
+  startWave(1);
+  updateHUD();
+}
+
+function startGame() {
+  initAudio();
+  resetGame();
+  gameState = 'playing';
+  startScreen.classList.add('hidden');
+  pauseScreen.classList.add('hidden');
+  gameOverScreen.classList.add('hidden');
+}
+
+function togglePause() {
+  if (gameState === 'playing') {
+    gameState = 'paused';
+    pauseScreen.classList.remove('hidden');
+  } else if (gameState === 'paused') {
+    gameState = 'playing';
+    pauseScreen.classList.add('hidden');
+    lastTime = performance.now();
+  }
+}
+
+function endGame() {
+  gameState = 'gameover';
+  finalScore.textContent = score;
+  finalWave.textContent = wave;
+  finalPurified.textContent = purifiedCount;
+  gameOverScreen.classList.remove('hidden');
+}
+
+function update(dt) {
+  if (gameState !== 'playing') return;
+
+  if (screenShake > 0) screenShake = Math.max(0, screenShake - dt);
+  if (rapidFireTimer > 0) rapidFireTimer = Math.max(0, rapidFireTimer - dt);
+  if (shieldTimer > 0) shieldTimer = Math.max(0, shieldTimer - dt);
+  if (waveBannerTimer > 0) waveBannerTimer = Math.max(0, waveBannerTimer - dt);
+
+  player.update(dt);
+
+  // Spawning
+  if (enemiesToSpawn > 0) {
+    spawnTimer -= dt;
+    if (spawnTimer <= 0) {
+      spawnEnemy();
+      enemiesToSpawn--;
+      spawnTimer = Math.max(0.35, 1.15 - wave * 0.06);
+    }
+  } else if (enemies.length === 0) {
+    startWave(wave + 1);
+  }
+
+  // Bullets
+  for (let i = bullets.length - 1; i >= 0; i--) {
+    const b = bullets[i];
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+    if (b.x < -20 || b.x > width + 20 || b.y < -20 || b.y > height + 20) {
+      bullets.splice(i, 1);
+    }
+  }
+
+  // Enemies
+  const forestFloorY = height - 42;
+  for (let i = enemies.length - 1; i >= 0; i--) {
+    const e = enemies[i];
+    e.y += e.speed * dt;
+    if (e.type === 'plastic') {
+      e.wobble += dt * 4;
+      e.x += Math.sin(e.wobble) * 110 * dt;
+      e.x = Math.max(e.radius, Math.min(width - e.radius, e.x));
+    } else if (e.type === 'smog') {
+      e.wobble += dt * 2;
+      e.x += Math.sin(e.wobble) * 35 * dt;
+    }
+
+    // Bullet collisions
+    let destroyed = false;
+    for (let j = bullets.length - 1; j >= 0; j--) {
+      const b = bullets[j];
+      const dist = Math.hypot(e.x - b.x, e.y - b.y);
+      if (dist < e.radius + b.radius) {
+        e.hp -= b.damage;
+        bullets.splice(j, 1);
+        createParticles(b.x, b.y, b.color, 5);
+
+        if (e.hp <= 0) {
+          score += e.score;
+          purifiedCount++;
+          purifyEnergy = Math.min(100, purifyEnergy + 10);
+          createParticles(e.x, e.y, '#34d399', 16);
+          addFloatingText(e.x, e.y, `+${e.score}`, '#6ee7b7');
+          maybeDropPowerup(e.x, e.y);
+          playSound('purify');
+          enemies.splice(i, 1);
+          destroyed = true;
+          break;
+        } else {
+          playSound('hit');
+        }
+      }
+    }
+    if (destroyed) continue;
+
+    // Reached Forest Floor
+    if (e.y + e.radius >= forestFloorY) {
+      if (shieldTimer <= 0) {
+        forestHealth -= e.damage;
+        screenShake = 0.22;
+        playSound('damage');
+        addFloatingText(e.x, forestFloorY - 15, `-${e.damage}%`, '#f87171');
+      } else {
+        addFloatingText(e.x, forestFloorY - 15, 'BLOCKED!', '#38bdf8');
+      }
+      createParticles(e.x, forestFloorY, '#f87171', 12);
+      enemies.splice(i, 1);
+
+      if (forestHealth <= 0) {
+        forestHealth = 0;
+        updateHUD();
+        endGame();
+        return;
+      }
+    }
+  }
+
+  // Powerups
+  for (let i = powerups.length - 1; i >= 0; i--) {
+    const p = powerups[i];
+    p.y += p.vy * dt;
+    const dist = Math.hypot(p.x - player.x, p.y - player.y);
+    if (dist < p.radius + player.radius + 6) {
+      playSound('powerup');
+      if (p.type === 'solar') {
+        rapidFireTimer = 7;
+        addFloatingText(p.x, p.y, 'SOLAR BOOST!', '#fde047');
+      } else if (p.type === 'water') {
+        forestHealth = Math.min(100, forestHealth + 20);
+        addFloatingText(p.x, p.y, '+20% HEALTH', '#34d399');
+      } else if (p.type === 'shield') {
+        shieldTimer = 8;
+        addFloatingText(p.x, p.y, 'FOREST SHIELD!', '#38bdf8');
+      }
+      powerups.splice(i, 1);
+      continue;
+    }
+    if (p.y > height + 20) {
+      powerups.splice(i, 1);
+    }
+  }
+
+  // Particles
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const pt = particles[i];
+    pt.x += pt.vx * dt;
+    pt.y += pt.vy * dt;
+    pt.life -= dt;
+    if (pt.life <= 0) particles.splice(i, 1);
+  }
+
+  // Floating texts
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const ft = floatingTexts[i];
+    ft.y -= 35 * dt;
+    ft.life -= dt;
+    if (ft.life <= 0) floatingTexts.splice(i, 1);
+  }
+
+  updateHUD();
+}
+
+function drawBackground() {
+  // Sky gradient shifts subtly with forest health
+  const healthRatio = forestHealth / 100;
+  const grad = ctx.createLinearGradient(0, 0, 0, height);
+  if (healthRatio > 0.4) {
+    grad.addColorStop(0, '#071a12');
+    grad.addColorStop(0.65, '#0f2e1e');
+    grad.addColorStop(1, '#143d26');
+  } else {
+    grad.addColorStop(0, '#1a1412');
+    grad.addColorStop(0.65, '#291f18');
+    grad.addColorStop(1, '#2d241c');
+  }
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, width, height);
+
+  // Stars
+  for (const s of stars) {
+    ctx.fillStyle = `rgba(236, 253, 245, ${s.alpha})`;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Living Forest Floor
+  const floorY = height - 42;
+  ctx.fillStyle = '#064e3b';
+  ctx.fillRect(0, floorY, width, 42);
+
+  // Tree silhouettes
+  ctx.fillStyle = '#047857';
+  const step = 48;
+  for (let x = 20; x < width + step; x += step) {
+    ctx.beginPath();
+    ctx.moveTo(x, floorY + 6);
+    ctx.lineTo(x + 18, floorY - 22);
+    ctx.lineTo(x + 36, floorY + 6);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Shield Barrier
+  if (shieldTimer > 0) {
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.8)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(0, floorY - 6);
+    ctx.lineTo(width, floorY - 6);
+    ctx.stroke();
+  }
+}
+
+function draw() {
+  ctx.save();
+  if (screenShake > 0) {
+    const mag = screenShake * 18;
+    ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+  }
+
+  drawBackground();
+
+  // Powerups
+  for (const p of powerups) {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.fillStyle = p.type === 'solar' ? '#facc15' : p.type === 'water' ? '#34d399' : '#38bdf8';
+    ctx.shadowBlur = 12;
+    ctx.shadowColor = ctx.fillStyle;
+    ctx.beginPath();
+    ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#06281e';
+    ctx.font = 'bold 14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(p.type === 'solar' ? '☀️' : p.type === 'water' ? '💧' : '🛡️', 0, 1);
+    ctx.restore();
+  }
+
+  // Bullets
+  for (const b of bullets) {
+    ctx.save();
+    ctx.fillStyle = b.color;
+    ctx.shadowBlur = 10;
+    ctx.shadowColor = b.color;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Enemies
+  for (const e of enemies) {
+    ctx.save();
+    ctx.translate(e.x, e.y);
+
+    if (e.type === 'smog') {
+      ctx.fillStyle = '#64748b';
+      ctx.beginPath();
+      ctx.arc(-8, 2, 14, 0, Math.PI * 2);
+      ctx.arc(8, 2, 14, 0, Math.PI * 2);
+      ctx.arc(0, -6, 16, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (e.type === 'plastic') {
+      ctx.fillStyle = '#ec4899';
+      ctx.beginPath();
+      ctx.moveTo(0, -16);
+      ctx.lineTo(15, 0);
+      ctx.lineTo(0, 16);
+      ctx.lineTo(-15, 0);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.fillStyle = '#84cc16';
+      ctx.beginPath();
+      ctx.roundRect(-20, -24, 40, 48, 8);
+      ctx.fill();
+      ctx.fillStyle = '#1e293b';
+      ctx.font = 'bold 18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('☣️', 0, 0);
+    }
+
+    // HP bar for damaged enemies
+    if (e.hp < e.maxHp) {
+      const bw = 32;
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      ctx.fillRect(-bw / 2, -e.radius - 10, bw, 4);
+      ctx.fillStyle = '#f87171';
+      ctx.fillRect(-bw / 2, -e.radius - 10, bw * (e.hp / e.maxHp), 4);
+    }
+
+    ctx.restore();
+  }
+
+  // Player
+  if (player && gameState !== 'start') {
+    player.draw();
+  }
+
+  // Particles
+  for (const pt of particles) {
+    ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+    ctx.fillStyle = pt.color;
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // Floating Texts
+  for (const ft of floatingTexts) {
+    ctx.globalAlpha = Math.min(1, ft.life * 1.5);
+    ctx.fillStyle = ft.color;
+    ctx.font = 'bold 14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(ft.text, ft.x, ft.y);
+  }
+  ctx.globalAlpha = 1;
+
+  // Wave Banner
+  if (waveBannerTimer > 0 && gameState === 'playing') {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, waveBannerTimer);
+    ctx.fillStyle = '#ecfdf5';
+    ctx.font = '800 32px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.shadowBlur = 14;
+    ctx.shadowColor = '#10b981';
+    ctx.fillText(`WAVE ${wave}`, width / 2, height * 0.36);
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+function loop(timestamp) {
+  const dt = Math.min(0.05, (timestamp - lastTime) / 1000 || 0);
+  lastTime = timestamp;
+
+  update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+
+// Event Listeners
+window.addEventListener('resize', resize);
+
+window.addEventListener('keydown', (e) => {
+  keys[e.code] = true;
+  if (e.code === 'KeyP') togglePause();
+  if (e.code === 'KeyE') triggerPurifyWave();
+});
+
+window.addEventListener('keyup', (e) => {
+  keys[e.code] = false;
+});
+
+canvas.addEventListener('mousemove', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  mouse.x = e.clientX - rect.left;
+  mouse.y = e.clientY - rect.top;
+});
+
+canvas.addEventListener('mousedown', (e) => {
+  initAudio();
+  if (e.button === 0) mouse.down = true;
+  if (e.button === 2) triggerPurifyWave();
+});
+
+window.addEventListener('mouseup', (e) => {
+  if (e.button === 0) mouse.down = false;
+});
+
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+startBtn.addEventListener('click', startGame);
+resumeBtn.addEventListener('click', togglePause);
+restartFromPauseBtn.addEventListener('click', startGame);
+restartBtn.addEventListener('click', startGame);
+pauseBtn.addEventListener('click', togglePause);
+
+soundBtn.addEventListener('click', () => {
+  soundEnabled = !soundEnabled;
+  soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
+});
+
+// Initialize
+resize();
+highScoreVal.textContent = highScore;
+requestAnimationFrame(loop);
