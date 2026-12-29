@@ -345,18 +345,19 @@ function spawnEnemy() {
 
   const margin = 40;
   const x = margin + Math.random() * (width - margin * 2);
-  const speedScale = 1 + (wave - 1) * 0.1;
+  const speedScale = wave === 1 ? 0.72 : 1 + (wave - 1) * 0.1;
 
   if (type === 'smog') {
+    const smogHp = wave === 1 ? 1 : 2 + Math.floor(wave / 3);
     enemies.push({
       type,
       x,
       y: -30,
       radius: 22,
-      hp: 2 + Math.floor(wave / 3),
-      maxHp: 2 + Math.floor(wave / 3),
+      hp: smogHp,
+      maxHp: smogHp,
       speed: (65 + Math.random() * 25) * speedScale,
-      damage: 10,
+      damage: wave === 1 ? 6 : 10,
       score: 15,
       wobble: Math.random() * Math.PI * 2,
       color: '#94a3b8'
@@ -511,9 +512,9 @@ function showActionCards() {
 
 function startWave(w) {
   wave = w;
-  totalWaveEnemies = 7 + w * 3;
+  totalWaveEnemies = w === 1 ? 6 : 7 + w * 3;
   enemiesToSpawn = totalWaveEnemies;
-  spawnTimer = 0.6;
+  spawnTimer = w === 1 ? 1.0 : 0.6;
   waveBannerTimer = 2.2;
   waveVal.textContent = wave;
   playSound('wave');
@@ -722,7 +723,7 @@ function update(dt) {
     if (spawnTimer <= 0) {
       spawnEnemy();
       enemiesToSpawn--;
-      spawnTimer = Math.max(0.35, 1.15 - wave * 0.06);
+      spawnTimer = wave === 1 ? 1.65 : Math.max(0.35, 1.15 - wave * 0.06);
     }
   } else if (enemies.length === 0) {
     showActionCards();
@@ -1290,7 +1291,7 @@ function draw() {
     ctx.textAlign = 'center';
     ctx.shadowBlur = 14;
     ctx.shadowColor = '#10b981';
-    ctx.fillText(`WAVE ${wave}`, width / 2, height * 0.36);
+    ctx.fillText(wave === 1 ? 'LEVEL 1 — WARM UP!' : `WAVE ${wave}`, width / 2, height * 0.36);
     ctx.restore();
   }
 
