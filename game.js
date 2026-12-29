@@ -21,6 +21,8 @@ const gameOverScreen = document.getElementById('gameOverScreen');
 const finalScore = document.getElementById('finalScore');
 const finalWave = document.getElementById('finalWave');
 const finalPurified = document.getElementById('finalPurified');
+const finalCorrect = document.getElementById('finalCorrect');
+const finalIncorrect = document.getElementById('finalIncorrect');
 
 const startBtn = document.getElementById('startBtn');
 const resumeBtn = document.getElementById('resumeBtn');
@@ -112,6 +114,8 @@ let score = 0;
 let highScore = Number(localStorage.getItem('ecoDefenderHighScore')) || 0;
 let wave = 1;
 let purifiedCount = 0;
+let correctAnswers = 0;
+let incorrectAnswers = 0;
 let forestHealth = 100;
 let purifyEnergy = 0; // 0 to 100
 let shieldTimer = 0;
@@ -481,6 +485,11 @@ function showActionCards() {
     `;
     card.addEventListener('click', () => {
       action.apply();
+      if (action.harmful) {
+        incorrectAnswers++;
+      } else {
+        correctAnswers++;
+      }
       playSound(action.harmful ? 'damage' : 'powerup');
       actionCardScreen.classList.add('hidden');
       gameState = 'playing';
@@ -626,6 +635,8 @@ function updateHUD() {
 function resetGame() {
   score = 0;
   purifiedCount = 0;
+  correctAnswers = 0;
+  incorrectAnswers = 0;
   forestHealth = 100;
   purifyEnergy = 0;
   shieldTimer = 0;
@@ -668,6 +679,8 @@ function endGame() {
   finalScore.textContent = score;
   finalWave.textContent = wave;
   finalPurified.textContent = purifiedCount;
+  if (finalCorrect) finalCorrect.textContent = correctAnswers;
+  if (finalIncorrect) finalIncorrect.textContent = incorrectAnswers;
   gameOverScreen.classList.remove('hidden');
 }
 
@@ -850,12 +863,14 @@ function update(dt) {
           (inRightZone && item.category === 'harmful');
 
         if (correct) {
+          correctAnswers++;
           score += 40;
           purifyEnergy = Math.min(100, purifyEnergy + 15);
           forestHealth = Math.min(100, forestHealth + 5);
           playSound('powerup');
           addFloatingText(item.x, forestFloorY - 20, 'SORTED! +40', '#34d399');
         } else {
+          incorrectAnswers++;
           forestHealth = Math.max(0, forestHealth - 8);
           screenShake = 0.15;
           playSound('damage');
@@ -1195,12 +1210,14 @@ function draw() {
           (inRightZone && item.category === 'harmful');
 
         if (correct) {
+          correctAnswers++;
           score += 40;
           purifyEnergy = Math.min(100, purifyEnergy + 15);
           forestHealth = Math.min(100, forestHealth + 5);
           playSound('powerup');
           addFloatingText(item.x, forestFloorY - 20, 'SORTED! +40', '#34d399');
         } else {
+          incorrectAnswers++;
           forestHealth = Math.max(0, forestHealth - 8);
           screenShake = 0.15;
           playSound('damage');
