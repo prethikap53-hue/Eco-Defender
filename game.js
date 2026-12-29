@@ -121,6 +121,7 @@ let purifyEnergy = 0; // 0 to 100
 let shieldTimer = 0;
 let rapidFireTimer = 0;
 let screenShake = 0;
+let scrollOffset = 0;
 
 // Wave Management
 let enemiesToSpawn = 0;
@@ -688,6 +689,7 @@ function update(dt) {
   if (gameState !== 'playing') return;
 
   if (screenShake > 0) screenShake = Math.max(0, screenShake - dt);
+  scrollOffset += 28 * dt;
   if (rapidFireTimer > 0) rapidFireTimer = Math.max(0, rapidFireTimer - dt);
   if (shieldTimer > 0) shieldTimer = Math.max(0, shieldTimer - dt);
   if (waveBannerTimer > 0) waveBannerTimer = Math.max(0, waveBannerTimer - dt);
@@ -958,27 +960,35 @@ function drawBackground() {
     ctx.fill();
   }
 
-  // Distant Mountain Range
+  // Distant Mountain Range (Parallax Scroll)
   const floorY = height - 42;
+  const mtnPeriod = 160;
+  const mtnShift = (scrollOffset * 0.25) % mtnPeriod;
   ctx.fillStyle = '#09261d';
   ctx.beginPath();
-  ctx.moveTo(0, floorY);
-  for (let x = 0; x <= width + 160; x += 160) {
-    ctx.lineTo(x + 80, floorY - 120 - Math.sin(x * 0.01) * 30);
-    ctx.lineTo(x + 160, floorY - 25);
+  ctx.moveTo(-mtnPeriod, floorY);
+  for (let x = -mtnPeriod; x <= width + mtnPeriod * 2; x += mtnPeriod) {
+    const drawX = x - mtnShift;
+    const worldIdx = Math.floor((x + scrollOffset * 0.25) / mtnPeriod);
+    ctx.lineTo(drawX + 80, floorY - 120 - Math.sin(worldIdx * 1.3) * 30);
+    ctx.lineTo(drawX + mtnPeriod, floorY - 25);
   }
-  ctx.lineTo(width, floorY);
+  ctx.lineTo(width + mtnPeriod, floorY);
   ctx.closePath();
   ctx.fill();
 
-  // Midground Rolling Hills
+  // Midground Rolling Hills (Parallax Scroll)
+  const hillPeriod = 100;
+  const hillShift = (scrollOffset * 0.5) % hillPeriod;
   ctx.fillStyle = '#0b3628';
   ctx.beginPath();
-  ctx.moveTo(0, floorY);
-  for (let x = 0; x <= width + 100; x += 100) {
-    ctx.quadraticCurveTo(x + 50, floorY - 58 - Math.cos(x * 0.02) * 18, x + 100, floorY - 14);
+  ctx.moveTo(-hillPeriod, floorY);
+  for (let x = -hillPeriod; x <= width + hillPeriod * 2; x += hillPeriod) {
+    const drawX = x - hillShift;
+    const worldIdx = Math.floor((x + scrollOffset * 0.5) / hillPeriod);
+    ctx.quadraticCurveTo(drawX + 50, floorY - 58 - Math.cos(worldIdx * 1.7) * 18, drawX + hillPeriod, floorY - 14);
   }
-  ctx.lineTo(width, floorY);
+  ctx.lineTo(width + hillPeriod, floorY);
   ctx.closePath();
   ctx.fill();
 
@@ -986,23 +996,26 @@ function drawBackground() {
   ctx.fillStyle = '#064e3b';
   ctx.fillRect(0, floorY, width, 42);
 
-  // Lush layered pine trees
+  // Lush layered pine trees (Foreground Scroll)
   const step = 44;
-  for (let x = 10; x < width + step; x += step) {
-    const hVar = (Math.sin(x * 0.13) + 1) * 8;
+  const treeShift = scrollOffset % step;
+  for (let x = -step; x < width + step * 2; x += step) {
+    const drawX = x - treeShift;
+    const worldIdx = Math.floor((x + scrollOffset) / step);
+    const hVar = (Math.sin(worldIdx * 0.8) + 1) * 8;
     ctx.fillStyle = '#047857';
     ctx.beginPath();
-    ctx.moveTo(x, floorY + 6);
-    ctx.lineTo(x + 18, floorY - 26 - hVar);
-    ctx.lineTo(x + 36, floorY + 6);
+    ctx.moveTo(drawX, floorY + 6);
+    ctx.lineTo(drawX + 18, floorY - 26 - hVar);
+    ctx.lineTo(drawX + 36, floorY + 6);
     ctx.closePath();
     ctx.fill();
 
     ctx.fillStyle = '#059669';
     ctx.beginPath();
-    ctx.moveTo(x + 5, floorY - 6);
-    ctx.lineTo(x + 18, floorY - 32 - hVar);
-    ctx.lineTo(x + 31, floorY - 6);
+    ctx.moveTo(drawX + 5, floorY - 6);
+    ctx.lineTo(drawX + 18, floorY - 32 - hVar);
+    ctx.lineTo(drawX + 31, floorY - 6);
     ctx.closePath();
     ctx.fill();
   }
