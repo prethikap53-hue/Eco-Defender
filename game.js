@@ -25,6 +25,7 @@ const lvl1Health = document.getElementById('lvl1Health');
 const continueLvl2Btn = document.getElementById('continueLvl2Btn');
 const actionCardScreen = document.getElementById('actionCardScreen');
 const actionCardsGrid = document.getElementById('actionCardsGrid');
+const cardCountdown = document.getElementById('cardCountdown');
 const gameOverScreen = document.getElementById('gameOverScreen');
 const finalScore = document.getElementById('finalScore');
 const finalWave = document.getElementById('finalWave');
@@ -345,12 +346,12 @@ class Player {
 function spawnEnemy() {
   const roll = Math.random();
   let type = 'smog';
-  if (wave >= 2 && roll > 0.65) type = 'plastic';
-  if (wave >= 3 && roll > 0.85) type = 'toxic';
+  if (wave >= 2 && roll > 0.5) type = 'plastic';
+  if (wave >= 2 && roll > 0.82) type = 'toxic';
 
   const margin = 40;
   const x = margin + Math.random() * (width - margin * 2);
-  const speedScale = wave === 1 ? 0.72 : 1 + (wave - 1) * 0.1;
+  const speedScale = wave === 1 ? 0.72 : wave === 2 ? 1.2 : 1 + (wave - 1) * 0.12;
 
   if (type === 'smog') {
     const smogHp = wave === 1 ? 1 : 2 + Math.floor(wave / 3);
@@ -488,9 +489,34 @@ function showLevel1Complete() {
   level1CompleteScreen.classList.remove('hidden');
 }
 
+let cardTimerInterval = null;
+
 function showActionCards() {
   gameState = 'choosing';
   actionCardsGrid.innerHTML = '';
+  if (cardTimerInterval) clearInterval(cardTimerInterval);
+
+  let timeLeft = 10;
+  if (cardCountdown) cardCountdown.textContent = `⏳ ${timeLeft}s remaining`;
+
+  cardTimerInterval = setInterval(() => {
+    timeLeft--;
+    if (cardCountdown) cardCountdown.textContent = `⏳ ${timeLeft}s remaining`;
+    if (timeLeft <= 0) {
+      clearInterval(cardTimerInterval);
+      cardTimerInterval = null;
+      forestHealth = Math.max(5, forestHealth - 10);
+      incorrectAnswers++;
+      playSound('damage');
+      actionCardScreen.classList.add('hidden');
+      gameState = 'playing';
+      lastTime = performance.now();
+      startWave(wave + 1);
+      addFloatingText(width / 2, height * 0.45, 'TIME UP! -10% HEALTH', '#f87171');
+      updateHUD();
+    }
+  }, 1000);
+
   const ecoPick = [...ECO_ACTIONS].sort(() => Math.random() - 0.5).slice(0, 2);
   const harmfulPick = HARMFUL_ACTIONS[Math.floor(Math.random() * HARMFUL_ACTIONS.length)];
   const cards = [...ecoPick, harmfulPick].sort(() => Math.random() - 0.5);
@@ -505,6 +531,10 @@ function showActionCards() {
       <div class="card-reward ${action.harmful ? 'harmful' : ''}">${action.reward}</div>
     `;
     card.addEventListener('click', () => {
+      if (cardTimerInterval) {
+        clearInterval(cardTimerInterval);
+        cardTimerInterval = null;
+      }
       action.apply();
       if (action.harmful) {
         incorrectAnswers++;
@@ -526,7 +556,7 @@ function showActionCards() {
 
 function startWave(w) {
   wave = w;
-  totalWaveEnemies = w === 1 ? 6 : 7 + w * 3;
+  totalWaveEnemies = w === 1 ? 6 : w === 2 ? 15 : 7 + w * 3;
   enemiesToSpawn = totalWaveEnemies;
   spawnTimer = w === 1 ? 1.0 : 0.6;
   waveBannerTimer = 2.2;
@@ -737,7 +767,7 @@ function update(dt) {
     if (spawnTimer <= 0) {
       spawnEnemy();
       enemiesToSpawn--;
-      spawnTimer = wave === 1 ? 1.65 : Math.max(0.35, 1.15 - wave * 0.06);
+      spawnTimer = wave === 1 ? 1.65 : wave === 2 ? 0.95 : Math.max(0.35, 1.15 - wave * 0.06);
     }
   } else if (enemies.length === 0) {
     if (wave === 1) {
@@ -1309,7 +1339,11 @@ function draw() {
     ctx.textAlign = 'center';
     ctx.shadowBlur = 14;
     ctx.shadowColor = '#10b981';
-    ctx.fillText(wave === 1 ? 'LEVEL 1 — WARM UP!' : `WAVE ${wave}`, width / 2, height * 0.36);
+    ctx.fillText(
+      wave === 1 ? 'LEVEL 1 — WARM UP!' : wave === 2 ? 'LEVEL 2 — RISING TIDE!' : `WAVE ${wave}`,
+      width / 2,
+      height * 0.36
+    );
     ctx.restore();
   }
 
