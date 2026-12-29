@@ -131,6 +131,7 @@ let bullets = [];
 let enemies = [];
 let particles = [];
 let powerups = [];
+let sortItems = [];
 let floatingTexts = [];
 let stars = [];
 let clouds = [];
@@ -442,6 +443,24 @@ function triggerPurifyWave() {
   updateHUD();
 }
 
+function maybeDropSortItem(x, y) {
+  if (Math.random() > 0.22) return;
+  const isSustainable = Math.random() < 0.5;
+  const sustainableIcons = ['♻️', '🍃', '🔋'];
+  const harmfulIcons = ['☣️', '🛢️', '🧪'];
+  sortItems.push({
+    x,
+    y,
+    vx: 0,
+    vy: 65,
+    radius: 16,
+    category: isSustainable ? 'sustainable' : 'harmful',
+    icon: isSustainable
+      ? sustainableIcons[Math.floor(Math.random() * sustainableIcons.length)]
+      : harmfulIcons[Math.floor(Math.random() * harmfulIcons.length)]
+  });
+}
+
 function maybeDropPowerup(x, y) {
   if (Math.random() > 0.18) return;
   const types = ['solar', 'water', 'shield'];
@@ -501,6 +520,7 @@ function resetGame() {
   enemies = [];
   particles = [];
   powerups = [];
+  sortItems = [];
   floatingTexts = [];
   player = new Player();
   startWave(1);
@@ -557,6 +577,24 @@ function update(dt) {
     startWave(wave + 1);
   }
 
+  // Sort Items
+  for (const item of sortItems) {
+    ctx.save();
+    ctx.translate(item.x, item.y);
+    ctx.fillStyle = item.category === 'sustainable' ? 'rgba(16, 185, 129, 0.85)' : 'rgba(239, 68, 68, 0.85)';
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, item.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.font = '15px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(item.icon, 0, 1);
+    ctx.restore();
+  }
+
   // Bullets
   for (let i = bullets.length - 1; i >= 0; i--) {
     const b = bullets[i];
@@ -598,6 +636,7 @@ function update(dt) {
           createParticles(e.x, e.y, '#34d399', 16);
           addFloatingText(e.x, e.y, `+${e.score}`, '#6ee7b7');
           maybeDropPowerup(e.x, e.y);
+          maybeDropSortItem(e.x, e.y);
           playSound('purify');
           enemies.splice(i, 1);
           destroyed = true;
@@ -653,6 +692,49 @@ function update(dt) {
     }
     if (p.y > height + 20) {
       powerups.splice(i, 1);
+    }
+  }
+
+  // Sort Items (nudge with player into Sustainable [left] or Harmful [right] zone)
+  const zoneWidth = Math.min(210, width * 0.26);
+  for (let i = sortItems.length - 1; i >= 0; i--) {
+    const item = sortItems[i];
+    item.x += item.vx * dt;
+    item.y += item.vy * dt;
+    item.vx *= 0.94;
+    item.x = Math.max(item.radius, Math.min(width - item.radius, item.x));
+
+    // Player nudges item toward left/right zone
+    const dist = Math.hypot(item.x - player.x, item.y - player.y);
+    if (dist < item.radius + player.radius + 8) {
+      const pushDir = item.x >= player.x ? 1 : -1;
+      item.vx = pushDir * 240;
+      item.y -= 10 * dt;
+    }
+
+    if (item.y + item.radius >= forestFloorY) {
+      const inLeftZone = item.x <= zoneWidth;
+      const inRightZone = item.x >= width - zoneWidth;
+
+      if (inLeftZone || inRightZone) {
+        const correct =
+          (inLeftZone && item.category === 'sustainable') ||
+          (inRightZone && item.category === 'harmful');
+
+        if (correct) {
+          score += 40;
+          purifyEnergy = Math.min(100, purifyEnergy + 15);
+          forestHealth = Math.min(100, forestHealth + 5);
+          playSound('powerup');
+          addFloatingText(item.x, forestFloorY - 20, 'SORTED! +40', '#34d399');
+        } else {
+          forestHealth = Math.max(0, forestHealth - 8);
+          screenShake = 0.15;
+          playSound('damage');
+          addFloatingText(item.x, forestFloorY - 20, 'WRONG ZONE! -8%', '#f87171');
+        }
+      }
+      sortItems.splice(i, 1);
     }
   }
 
@@ -807,6 +889,35 @@ function drawBackground() {
     ctx.lineTo(width, floorY - 6);
     ctx.stroke();
   }
+
+  // Sustainable (Left) & Harmful (Right) Sorting Zones
+  const zoneW = Math.min(210, width * 0.26);
+  const zoneH = 38;
+  const zoneY = floorY - zoneH;
+
+  // Left: Sustainable Zone
+  ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
+  ctx.strokeStyle = 'rgba(52, 211, 153, 0.75)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(10, zoneY, zoneW - 10, zoneH, [10, 10, 0, 0]);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#a7f3d0';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('♻️ SUSTAINABLE ZONE', 10 + (zoneW - 10) / 2, zoneY + zoneH / 2);
+
+  // Right: Harmful Zone
+  ctx.fillStyle = 'rgba(239, 68, 68, 0.22)';
+  ctx.strokeStyle = 'rgba(248, 113, 113, 0.75)';
+  ctx.beginPath();
+  ctx.roundRect(width - zoneW, zoneY, zoneW - 10, zoneH, [10, 10, 0, 0]);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#fecaca';
+  ctx.fillText('☣️ HARMFUL ZONE', width - zoneW + (zoneW - 10) / 2, zoneY + zoneH / 2);
 }
 
 function draw() {
@@ -834,6 +945,24 @@ function draw() {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(p.type === 'solar' ? '☀️' : p.type === 'water' ? '💧' : '🛡️', 0, 1);
+    ctx.restore();
+  }
+
+  // Sort Items
+  for (const item of sortItems) {
+    ctx.save();
+    ctx.translate(item.x, item.y);
+    ctx.fillStyle = item.category === 'sustainable' ? 'rgba(16, 185, 129, 0.85)' : 'rgba(239, 68, 68, 0.85)';
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, item.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.font = '15px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(item.icon, 0, 1);
     ctx.restore();
   }
 
@@ -897,6 +1026,49 @@ function draw() {
   // Player
   if (player && gameState !== 'start') {
     player.draw();
+  }
+
+  // Sort Items (nudge with player into Sustainable [left] or Harmful [right] zone)
+  const zoneWidth = Math.min(210, width * 0.26);
+  for (let i = sortItems.length - 1; i >= 0; i--) {
+    const item = sortItems[i];
+    item.x += item.vx * dt;
+    item.y += item.vy * dt;
+    item.vx *= 0.94;
+    item.x = Math.max(item.radius, Math.min(width - item.radius, item.x));
+
+    // Player nudges item toward left/right zone
+    const dist = Math.hypot(item.x - player.x, item.y - player.y);
+    if (dist < item.radius + player.radius + 8) {
+      const pushDir = item.x >= player.x ? 1 : -1;
+      item.vx = pushDir * 240;
+      item.y -= 10 * dt;
+    }
+
+    if (item.y + item.radius >= forestFloorY) {
+      const inLeftZone = item.x <= zoneWidth;
+      const inRightZone = item.x >= width - zoneWidth;
+
+      if (inLeftZone || inRightZone) {
+        const correct =
+          (inLeftZone && item.category === 'sustainable') ||
+          (inRightZone && item.category === 'harmful');
+
+        if (correct) {
+          score += 40;
+          purifyEnergy = Math.min(100, purifyEnergy + 15);
+          forestHealth = Math.min(100, forestHealth + 5);
+          playSound('powerup');
+          addFloatingText(item.x, forestFloorY - 20, 'SORTED! +40', '#34d399');
+        } else {
+          forestHealth = Math.max(0, forestHealth - 8);
+          screenShake = 0.15;
+          playSound('damage');
+          addFloatingText(item.x, forestFloorY - 20, 'WRONG ZONE! -8%', '#f87171');
+        }
+      }
+      sortItems.splice(i, 1);
+    }
   }
 
   // Particles
