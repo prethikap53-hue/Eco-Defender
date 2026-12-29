@@ -15,6 +15,8 @@ const powerupText = document.getElementById('powerupText');
 
 const startScreen = document.getElementById('startScreen');
 const pauseScreen = document.getElementById('pauseScreen');
+const actionCardScreen = document.getElementById('actionCardScreen');
+const actionCardsGrid = document.getElementById('actionCardsGrid');
 const gameOverScreen = document.getElementById('gameOverScreen');
 const finalScore = document.getElementById('finalScore');
 const finalWave = document.getElementById('finalWave');
@@ -379,6 +381,83 @@ function spawnEnemy() {
   }
 }
 
+const ECO_ACTIONS = [
+  {
+    icon: '🌱',
+    title: 'Plant Native Trees',
+    desc: 'Reforesting absorbs CO₂ and restores local wildlife habitats.',
+    reward: '+25% Forest Health',
+    apply: () => {
+      forestHealth = Math.min(100, forestHealth + 25);
+    }
+  },
+  {
+    icon: '☀️',
+    title: 'Switch to Solar',
+    desc: 'Clean renewable energy cuts fossil fuel emissions.',
+    reward: '8s Solar Boost',
+    apply: () => {
+      rapidFireTimer = Math.max(rapidFireTimer, 8);
+    }
+  },
+  {
+    icon: '💧',
+    title: 'Save Water',
+    desc: 'Shorter showers and rainwater harvesting protect freshwater.',
+    reward: '+50% Purify Energy',
+    apply: () => {
+      purifyEnergy = Math.min(100, purifyEnergy + 50);
+    }
+  },
+  {
+    icon: '♻️',
+    title: 'Zero-Waste Sorting',
+    desc: 'Recycling and composting keep plastics out of oceans.',
+    reward: '10s Forest Shield',
+    apply: () => {
+      shieldTimer = Math.max(shieldTimer, 10);
+    }
+  },
+  {
+    icon: '🚲',
+    title: 'Bike or Walk',
+    desc: 'Active commuting reduces urban smog and traffic.',
+    reward: '+15% Guardian Speed',
+    apply: () => {
+      if (player) player.speed = Math.min(520, player.speed + 45);
+    }
+  }
+];
+
+function showActionCards() {
+  gameState = 'choosing';
+  actionCardsGrid.innerHTML = '';
+  const shuffled = [...ECO_ACTIONS].sort(() => Math.random() - 0.5).slice(0, 3);
+
+  for (const action of shuffled) {
+    const card = document.createElement('button');
+    card.className = 'action-card';
+    card.innerHTML = `
+      <div class="card-icon">${action.icon}</div>
+      <div class="card-title">${action.title}</div>
+      <div class="card-desc">${action.desc}</div>
+      <div class="card-reward">${action.reward}</div>
+    `;
+    card.addEventListener('click', () => {
+      action.apply();
+      playSound('powerup');
+      actionCardScreen.classList.add('hidden');
+      gameState = 'playing';
+      lastTime = performance.now();
+      startWave(wave + 1);
+      updateHUD();
+    });
+    actionCardsGrid.appendChild(card);
+  }
+
+  actionCardScreen.classList.remove('hidden');
+}
+
 function startWave(w) {
   wave = w;
   enemiesToSpawn = 7 + w * 3;
@@ -574,7 +653,7 @@ function update(dt) {
       spawnTimer = Math.max(0.35, 1.15 - wave * 0.06);
     }
   } else if (enemies.length === 0) {
-    startWave(wave + 1);
+    showActionCards();
   }
 
   // Sort Items

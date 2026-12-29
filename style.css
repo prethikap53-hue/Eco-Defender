@@ -367,6 +367,73 @@ body {
   transform: translateX(4px);
 }
 
+/* Eco-Friendly Action Cards */
+.action-modal {
+  max-width: 720px;
+}
+
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-top: 8px;
+}
+
+.action-card {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(110, 231, 183, 0.25);
+  border-radius: 16px;
+  padding: 18px 14px;
+  text-align: center;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+
+.action-card:hover {
+  transform: translateY(-4px);
+  background: rgba(16, 185, 129, 0.16);
+  border-color: var(--accent-bright);
+  box-shadow: 0 12px 28px rgba(16, 185, 129, 0.25);
+}
+
+.card-icon {
+  font-size: 2.1rem;
+  line-height: 1;
+}
+
+.card-title {
+  font-size: 1rem;
+  font-weight: 800;
+  color: #fff;
+}
+
+.card-desc {
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: #d1fae5;
+}
+
+.card-reward {
+  margin-top: auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  background: rgba(52, 211, 153, 0.18);
+  color: #6ee7b7;
+  border: 1px solid rgba(52, 211, 153, 0.35);
+}
+
+@media (max-width: 680px) {
+  .cards-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .badge {
   display: inline-block;
   font-size: 0.72rem;
