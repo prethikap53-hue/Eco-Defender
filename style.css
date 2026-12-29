@@ -428,6 +428,23 @@ body {
   border: 1px solid rgba(52, 211, 153, 0.35);
 }
 
+.action-card.harmful {
+  border-color: rgba(248, 113, 113, 0.35);
+  background: rgba(239, 68, 68, 0.06);
+}
+
+.action-card.harmful:hover {
+  background: rgba(239, 68, 68, 0.18);
+  border-color: #f87171;
+  box-shadow: 0 12px 28px rgba(239, 68, 68, 0.25);
+}
+
+.card-reward.harmful {
+  background: rgba(248, 113, 113, 0.18);
+  color: #fca5a5;
+  border-color: rgba(248, 113, 113, 0.4);
+}
+
 @media (max-width: 680px) {
   .cards-grid {
     grid-template-columns: 1fr;

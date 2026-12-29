@@ -429,23 +429,58 @@ const ECO_ACTIONS = [
   }
 ];
 
+const HARMFUL_ACTIONS = [
+  {
+    icon: '🏭',
+    title: 'Burn Fossil Fuels',
+    desc: 'Increases greenhouse gases and thickens smog clouds.',
+    reward: '⚠️ -15% Forest Health',
+    harmful: true,
+    apply: () => {
+      forestHealth = Math.max(5, forestHealth - 15);
+    }
+  },
+  {
+    icon: '🪵',
+    title: 'Clear-Cut Forest',
+    desc: 'Destroys tree cover and weakens the ecosystem.',
+    reward: '⚠️ -25% Purify Energy',
+    harmful: true,
+    apply: () => {
+      purifyEnergy = Math.max(0, purifyEnergy - 25);
+    }
+  },
+  {
+    icon: '🛍️',
+    title: 'Single-Use Plastics',
+    desc: 'Plastic waste piles up and slows down your guardian.',
+    reward: '⚠️ -10% Guardian Speed',
+    harmful: true,
+    apply: () => {
+      if (player) player.speed = Math.max(220, player.speed - 35);
+    }
+  }
+];
+
 function showActionCards() {
   gameState = 'choosing';
   actionCardsGrid.innerHTML = '';
-  const shuffled = [...ECO_ACTIONS].sort(() => Math.random() - 0.5).slice(0, 3);
+  const ecoPick = [...ECO_ACTIONS].sort(() => Math.random() - 0.5).slice(0, 2);
+  const harmfulPick = HARMFUL_ACTIONS[Math.floor(Math.random() * HARMFUL_ACTIONS.length)];
+  const cards = [...ecoPick, harmfulPick].sort(() => Math.random() - 0.5);
 
-  for (const action of shuffled) {
+  for (const action of cards) {
     const card = document.createElement('button');
-    card.className = 'action-card';
+    card.className = action.harmful ? 'action-card harmful' : 'action-card';
     card.innerHTML = `
       <div class="card-icon">${action.icon}</div>
       <div class="card-title">${action.title}</div>
       <div class="card-desc">${action.desc}</div>
-      <div class="card-reward">${action.reward}</div>
+      <div class="card-reward ${action.harmful ? 'harmful' : ''}">${action.reward}</div>
     `;
     card.addEventListener('click', () => {
       action.apply();
-      playSound('powerup');
+      playSound(action.harmful ? 'damage' : 'powerup');
       actionCardScreen.classList.add('hidden');
       gameState = 'playing';
       lastTime = performance.now();
