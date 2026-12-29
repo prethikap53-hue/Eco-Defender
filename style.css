@@ -320,6 +320,34 @@ body {
 .dot.plastic { background: #ec4899; }
 .dot.toxic { background: #84cc16; }
 
+.instructions-box {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(110, 231, 183, 0.18);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  text-align: left;
+}
+
+.instructions-title {
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-bright);
+  margin-bottom: 6px;
+}
+
+.instructions-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.83rem;
+  line-height: 1.4;
+  color: #d1fae5;
+}
+
 .start-cta {
   width: 100%;
   display: inline-flex;
