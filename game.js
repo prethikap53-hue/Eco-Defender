@@ -133,6 +133,8 @@ let particles = [];
 let powerups = [];
 let floatingTexts = [];
 let stars = [];
+let clouds = [];
+let fireflies = [];
 
 function resize() {
   width = canvas.width = window.innerWidth;
@@ -141,18 +143,41 @@ function resize() {
     player.x = Math.max(player.radius, Math.min(width - player.radius, player.x));
     player.y = Math.max(80, Math.min(height - 55, player.y));
   }
-  initStars();
+  initNatureBackdrop();
 }
 
-function initStars() {
+function initNatureBackdrop() {
   stars = [];
   for (let i = 0; i < 65; i++) {
     stars.push({
       x: Math.random() * width,
-      y: Math.random() * (height * 0.72),
+      y: Math.random() * (height * 0.6),
       r: Math.random() * 1.8 + 0.5,
       alpha: Math.random() * 0.6 + 0.2,
       twinkle: Math.random() * 2 + 1
+    });
+  }
+
+  clouds = [];
+  for (let i = 0; i < 5; i++) {
+    clouds.push({
+      x: Math.random() * width,
+      y: 60 + Math.random() * (height * 0.28),
+      scale: 0.7 + Math.random() * 0.7,
+      speed: 8 + Math.random() * 12,
+      alpha: 0.06 + Math.random() * 0.06
+    });
+  }
+
+  fireflies = [];
+  for (let i = 0; i < 24; i++) {
+    fireflies.push({
+      x: Math.random() * width,
+      y: height * 0.45 + Math.random() * (height * 0.48),
+      r: 1.5 + Math.random() * 2,
+      phase: Math.random() * Math.PI * 2,
+      speedX: (Math.random() - 0.5) * 18,
+      speedY: (Math.random() - 0.5) * 12
     });
   }
 }
@@ -603,49 +628,130 @@ function update(dt) {
 }
 
 function drawBackground() {
-  // Sky gradient shifts subtly with forest health
+  const time = performance.now() * 0.001;
   const healthRatio = forestHealth / 100;
+
+  // Sky gradient shifts subtly with forest health
   const grad = ctx.createLinearGradient(0, 0, 0, height);
   if (healthRatio > 0.4) {
-    grad.addColorStop(0, '#071a12');
-    grad.addColorStop(0.65, '#0f2e1e');
-    grad.addColorStop(1, '#143d26');
+    grad.addColorStop(0, '#041410');
+    grad.addColorStop(0.45, '#0b2b22');
+    grad.addColorStop(0.8, '#134432');
+    grad.addColorStop(1, '#18533b');
   } else {
-    grad.addColorStop(0, '#1a1412');
-    grad.addColorStop(0.65, '#291f18');
-    grad.addColorStop(1, '#2d241c');
+    grad.addColorStop(0, '#1a1210');
+    grad.addColorStop(0.5, '#2b1e18');
+    grad.addColorStop(1, '#33241c');
   }
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, width, height);
 
-  // Stars
+  // Soft glowing moon/sun orb
+  const orbX = width * 0.82;
+  const orbY = height * 0.2;
+  const orbGlow = ctx.createRadialGradient(orbX, orbY, 10, orbX, orbY, 120);
+  orbGlow.addColorStop(0, 'rgba(209, 250, 229, 0.35)');
+  orbGlow.addColorStop(0.4, 'rgba(52, 211, 153, 0.1)');
+  orbGlow.addColorStop(1, 'rgba(52, 211, 153, 0)');
+  ctx.fillStyle = orbGlow;
+  ctx.beginPath();
+  ctx.arc(orbX, orbY, 120, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(236, 253, 245, 0.85)';
+  ctx.beginPath();
+  ctx.arc(orbX, orbY, 26, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Twinkling stars
   for (const s of stars) {
-    ctx.fillStyle = `rgba(236, 253, 245, ${s.alpha})`;
+    const twinkle = 0.55 + 0.45 * Math.sin(time * s.twinkle + s.x);
+    ctx.fillStyle = `rgba(236, 253, 245, ${s.alpha * twinkle})`;
     ctx.beginPath();
     ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Living Forest Floor
+  // Drifting misty clouds
+  for (const c of clouds) {
+    c.x += c.speed * 0.016;
+    if (c.x - 120 > width) c.x = -120;
+    ctx.fillStyle = `rgba(167, 243, 208, ${c.alpha})`;
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, 34 * c.scale, 0, Math.PI * 2);
+    ctx.arc(c.x + 28 * c.scale, c.y - 8 * c.scale, 28 * c.scale, 0, Math.PI * 2);
+    ctx.arc(c.x + 56 * c.scale, c.y, 30 * c.scale, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Distant Mountain Range
   const floorY = height - 42;
+  ctx.fillStyle = '#09261d';
+  ctx.beginPath();
+  ctx.moveTo(0, floorY);
+  for (let x = 0; x <= width + 160; x += 160) {
+    ctx.lineTo(x + 80, floorY - 120 - Math.sin(x * 0.01) * 30);
+    ctx.lineTo(x + 160, floorY - 25);
+  }
+  ctx.lineTo(width, floorY);
+  ctx.closePath();
+  ctx.fill();
+
+  // Midground Rolling Hills
+  ctx.fillStyle = '#0b3628';
+  ctx.beginPath();
+  ctx.moveTo(0, floorY);
+  for (let x = 0; x <= width + 100; x += 100) {
+    ctx.quadraticCurveTo(x + 50, floorY - 58 - Math.cos(x * 0.02) * 18, x + 100, floorY - 14);
+  }
+  ctx.lineTo(width, floorY);
+  ctx.closePath();
+  ctx.fill();
+
+  // Living Forest Floor
   ctx.fillStyle = '#064e3b';
   ctx.fillRect(0, floorY, width, 42);
 
-  // Tree silhouettes
-  ctx.fillStyle = '#047857';
-  const step = 48;
-  for (let x = 20; x < width + step; x += step) {
+  // Lush layered pine trees
+  const step = 44;
+  for (let x = 10; x < width + step; x += step) {
+    const hVar = (Math.sin(x * 0.13) + 1) * 8;
+    ctx.fillStyle = '#047857';
     ctx.beginPath();
     ctx.moveTo(x, floorY + 6);
-    ctx.lineTo(x + 18, floorY - 22);
+    ctx.lineTo(x + 18, floorY - 26 - hVar);
     ctx.lineTo(x + 36, floorY + 6);
     ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#059669';
+    ctx.beginPath();
+    ctx.moveTo(x + 5, floorY - 6);
+    ctx.lineTo(x + 18, floorY - 32 - hVar);
+    ctx.lineTo(x + 31, floorY - 6);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Glowing Fireflies
+  for (const f of fireflies) {
+    f.x += f.speedX * 0.016;
+    f.y += f.speedY * 0.016;
+    if (f.x < 0) f.x = width;
+    if (f.x > width) f.x = 0;
+    if (f.y < height * 0.4) f.y = height - 50;
+    if (f.y > height - 45) f.y = height * 0.45;
+
+    const glow = 0.35 + 0.65 * Math.abs(Math.sin(time * 2.2 + f.phase));
+    ctx.fillStyle = `rgba(167, 243, 208, ${glow * 0.75})`;
+    ctx.beginPath();
+    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
     ctx.fill();
   }
 
   // Shield Barrier
   if (shieldTimer > 0) {
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.8)';
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.moveTo(0, floorY - 6);
