@@ -181,7 +181,33 @@
       </div>
     </div>
 
-    <!-- Game Over Screen -->
+    <!-- Win Screen -->
+    <div class="overlay hidden" id="winScreen">
+      <div class="modal">
+        <div class="badge">🏆 ECOSYSTEM SAVED!</div>
+        <h2>Victory!</h2>
+        <p class="subtitle">You purified all waves of pollution and protected the Living Forest!</p>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">Final Score</span>
+            <span class="stat-value" id="winScore">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Time</span>
+            <span class="stat-value" id="winTime">00:00</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Correct Choices</span>
+            <span class="stat-value" id="winCorrect">0</span>
+          </div>
+        </div>
+
+        <button class="primary-btn" id="playAgainWinBtn">Play Again</button>
+      </div>
+    </div>
+
+    <!-- Game Over (Lose) Screen -->
     <div class="overlay hidden" id="gameOverScreen">
       <div class="modal">
         <div class="badge danger">FOREST OVERWHELMED</div>

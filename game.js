@@ -26,6 +26,11 @@ const continueLvl2Btn = document.getElementById('continueLvl2Btn');
 const actionCardScreen = document.getElementById('actionCardScreen');
 const actionCardsGrid = document.getElementById('actionCardsGrid');
 const cardCountdown = document.getElementById('cardCountdown');
+const winScreen = document.getElementById('winScreen');
+const winScore = document.getElementById('winScore');
+const winTime = document.getElementById('winTime');
+const winCorrect = document.getElementById('winCorrect');
+const playAgainWinBtn = document.getElementById('playAgainWinBtn');
 const gameOverScreen = document.getElementById('gameOverScreen');
 const finalScore = document.getElementById('finalScore');
 const finalWave = document.getElementById('finalWave');
@@ -725,6 +730,7 @@ function startGame() {
   gameState = 'playing';
   startScreen.classList.add('hidden');
   pauseScreen.classList.add('hidden');
+  if (winScreen) winScreen.classList.add('hidden');
   gameOverScreen.classList.add('hidden');
 }
 
@@ -737,6 +743,15 @@ function togglePause() {
     pauseScreen.classList.add('hidden');
     lastTime = performance.now();
   }
+}
+
+function winGame() {
+  gameState = 'win';
+  playSound('powerup');
+  if (winScore) winScore.textContent = score;
+  if (winTime && timerVal) winTime.textContent = timerVal.textContent;
+  if (winCorrect) winCorrect.textContent = correctAnswers;
+  if (winScreen) winScreen.classList.remove('hidden');
 }
 
 function endGame() {
@@ -770,7 +785,9 @@ function update(dt) {
       spawnTimer = wave === 1 ? 1.65 : wave === 2 ? 0.95 : Math.max(0.35, 1.15 - wave * 0.06);
     }
   } else if (enemies.length === 0) {
-    if (wave === 1) {
+    if (wave >= 5) {
+      winGame();
+    } else if (wave === 1) {
       showLevel1Complete();
     } else {
       showActionCards();
@@ -1465,6 +1482,7 @@ startBtn.addEventListener('click', startGame);
 resumeBtn.addEventListener('click', togglePause);
 restartFromPauseBtn.addEventListener('click', startGame);
 restartBtn.addEventListener('click', startGame);
+if (playAgainWinBtn) playAgainWinBtn.addEventListener('click', startGame);
 pauseBtn.addEventListener('click', togglePause);
 if (continueLvl2Btn) {
   continueLvl2Btn.addEventListener('click', () => {
